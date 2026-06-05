@@ -1,0 +1,351 @@
+╔══════════════════════════════════════════════════════════════════╗
+║     TERMUX BOT — ALL ERRORS & FIXES (Beginner Friendly)         ║
+║     Device: OPPO F27 5G | ColorOS 16 | Python 3.13              ║
+╚══════════════════════════════════════════════════════════════════╝
+
+Ye file mein har woh error hai jo bot banate waqt aayi, simple
+language mein samjhaya gaya hai aur fix bhi diya gaya hai.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ERROR #1 — ModuleNotFoundError: No module named 'imghdr'
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+KYA HUA:
+  Python 3.13 ne ek purana built-in module 'imghdr' hata diya.
+  python-telegram-bot v13.15 is module ka use karta tha photos
+  identify karne ke liye. Jab Python update hua, ye module gayab
+  ho gaya.
+
+ERROR MESSAGE:
+  File ".../telegram/files/inputfile.py", line 22, in <module>
+      import imghdr
+  ModuleNotFoundError: No module named 'imghdr'
+
+KYA GALAT HUA:
+  pip install imghdr  ← ye kaam nahi karta, aisa koi package
+                        pip pe exist hi nahi karta.
+  pkg install imghdr  ← ye bhi nahi kaam karta.
+
+SAHI FIX:
+  Khud ek fake imghdr.py file banao aur site-packages mein daalo:
+
+  cat > /data/data/com.termux/files/usr/lib/python3.13/site-packages/imghdr.py << 'EOF'
+  def what(file, h=None):
+      from pathlib import Path
+      if h is None:
+          try:
+              if hasattr(file, "read"):
+                  pos = file.tell() if hasattr(file, "tell") else None
+                  h = file.read(261)
+                  if pos is not None: file.seek(pos)
+              else:
+                  h = Path(file).read_bytes()[:261]
+          except: return None
+      if not h: return None
+      if h[:6] in (b'GIF87a', b'GIF89a'): return 'gif'
+      if h[:8] == b'\x89PNG\r\n\x1a\n': return 'png'
+      if h[:2] in (b'\xff\xd8',): return 'jpeg'
+      if h[:4] == b'RIFF' and h[8:12] == b'WEBP': return 'webp'
+      if h[:4] in (b'MM\x00*', b'II*\x00'): return 'tiff'
+      if h[:2] == b'BM': return 'bmp'
+      return None
+  EOF
+
+WHY YE KAAM KARTA HAI:
+  Hum Python ko ek "nakal" imghdr dete hain jo bas image type
+  pehchanta hai. ptb library ko itna hi chahiye.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ERROR #2 — ModuleNotFoundError: No module named 'urllib3.contrib.appengine'
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+KYA HUA:
+  python-telegram-bot v13.15 ke andar ek purana urllib3 bundled
+  (built-in) tha. Lekin ye Python 3.13 ke saath kaam nahi karta.
+  Jab newer urllib3 install kiya to uske andar 'appengine' module
+  nahi tha (Google App Engine ke liye tha, hataya ja chuka hai).
+
+ERROR MESSAGE:
+  ModuleNotFoundError: No module named 'urllib3.contrib.appengine'
+
+GALAT TARIKE:
+  pip install urllib3.contrib.appengine  ← aisa koi package nahi
+  pip install urllib3  ← latest version install ho gaya jo
+                         appengine module support nahi karta
+
+SAHI FIX:
+  Specifically purana urllib3 version install karo:
+  pip install "urllib3==1.26.18" --break-system-packages --force-reinstall
+
+WHY 1.26.18:
+  Ye last version tha jisme appengine module tha aur jo
+  python-telegram-bot v13.15 ke saath compatible hai.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ERROR #3 — ModuleNotFoundError: No module named 'pkg_resources'
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+KYA HUA:
+  APScheduler v3.6.3 ek purana tool 'pkg_resources' use karta tha
+  jo setuptools ke andar hota tha. Python 3.13 mein ye hataya ja
+  chuka hai.
+
+ERROR MESSAGE:
+  File ".../apscheduler/__init__.py", line 1, in <module>
+      from pkg_resources import get_distribution, DistributionNotFound
+  ModuleNotFoundError: No module named 'pkg_resources'
+
+GALAT FIX (jo hum pehle try kiya):
+  pip install setuptools --force-reinstall
+  ← setuptools reinstall hua lekin pkg_resources phir bhi nahi
+    aaya, kyunki problem setuptools mein nahi balki APScheduler
+    version mein hai.
+
+SAHI FIX:
+  APScheduler ka newer version install karo jo pkg_resources
+  use nahi karta:
+  pip install "APScheduler==3.10.4" --break-system-packages --force-reinstall
+
+WHY 3.10.4:
+  Is version mein pkg_resources ki dependency hata di gayi thi.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ERROR #4 — ImportError: cannot import name 'ParseMode' from 'telegram'
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+KYA HUA:
+  Ek alag 'telegram' naam ka fake package (version 0.0.1) install
+  ho gaya tha. Ye real python-telegram-bot nahi tha, bas ek empty
+  dummy package tha jisme kuch bhi nahi tha.
+
+ERROR MESSAGE:
+  ImportError: cannot import name 'Update' from 'telegram'
+  (ya ParseMode, InlineKeyboardButton, etc.)
+
+KAISE HUA:
+  pip install telegram  ← ye galat tha! Ye real bot library nahi
+                          install karta. Real library ka naam hai:
+                          python-telegram-bot
+
+SAHI FIX:
+  pip uninstall -y telegram
+  pip install "python-telegram-bot==13.15" --break-system-packages --force-reinstall
+
+YAAD RAKHO:
+  Library ka pip naam: python-telegram-bot
+  Code mein import:    from telegram import ...
+  Dono alag hain!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ERROR #5 — ZoneInfoNotFoundError: No time zone found with key Asia/Kolkata
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+KYA HUA:
+  APScheduler ko timezone database chahiye tha (jaise Asia/Kolkata,
+  UTC etc.). Termux ke Python 3.13 mein ye database by default
+  nahi hoti.
+
+ERROR MESSAGE:
+  zoneinfo._common.ZoneInfoNotFoundError:
+  'No time zone found with key Asia/Kolkata'
+
+SAHI FIX:
+  pip install tzdata --break-system-packages
+  pkg install tzdata
+
+WHY DONO COMMANDS:
+  pip wala Python ke liye install karta hai.
+  pkg wala system level pe install karta hai.
+  Dono milke problem solve karte hain.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ERROR #6 — ERROR: Failed to build 'cryptography' (Rust not found)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+KYA HUA:
+  python-telegram-bot[all] install karne ki koshish ki. Isme
+  'cryptography' package tha jo Rust programming language se
+  compile hota hai. Termux mein Rust properly kaam nahi karta
+  Android ARM devices pe.
+
+ERROR MESSAGE:
+  Target triple not supported by rustup: aarch64-unknown-linux-android
+  Rust not found, installing into a temporary directory
+  ERROR: Failed to build 'cryptography'
+
+KYA NAHI KARNA:
+  pip install "python-telegram-bot[all]"
+  ← [all] tag cryptography maangta hai jo nahi build hogi
+
+SAHI FIX:
+  Sirf zaroori packages install karo bina [all] ke:
+  pip install "python-telegram-bot==13.15" --break-system-packages
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ERROR #7 — termux-screenshot: command not found
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+KYA HUA:
+  termux-screenshot command Termux:API app se aata hai. Ye app
+  install nahi thi ya Play Store wali outdated version thi.
+
+ERROR MESSAGE:
+  termux-screenshot: command not found
+  termux-accessibility-service: command not found
+
+ROOT CAUSE:
+  Play Store wali Termux:API outdated hai aur kai commands
+  missing hain.
+
+SAHI FIX:
+  1. F-Droid se Termux:API install karo:
+     https://f-droid.org/packages/com.termux.api/
+
+  2. Termux:API ko Accessibility permission do:
+     Settings → Additional Settings → Accessibility →
+     Downloaded Apps → Termux:API → Enable
+
+  3. Test karo:
+     termux-screenshot -f ~/test.png
+
+FALLBACK:
+  Agar Accessibility nahi milti to screencap kaam karta hai:
+  screencap -p /sdcard/test.png
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ERROR #8 — BadRequest: Can't parse entities
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+KYA HUA:
+  Telegram ka Markdown parser strict hai. Agar SMS body ya koi
+  bhi text mein special characters hain jaise:
+  * _ ` [ ] ( ) ~ > # + - = | { } . !
+  ...to Telegram confuse ho jaata hai aur message send nahi karta.
+
+ERROR MESSAGE:
+  telegram.error.BadRequest: Can't parse entities:
+  can't find end of the entity starting at byte offset 1579
+
+EXAMPLE:
+  Agar SMS mein likha ho: "Call me @ 5*30 for the deal!"
+  to * aur @ Telegram ke markdown mein kuch aur matlab rakhte hain.
+
+SAHI FIX:
+  Ek safe() function banao jo in characters ko escape kare:
+
+  def safe(text):
+      if not text: return ""
+      for ch in ['_','*','[',']','`','(',')',
+                 '~','>','#','+','-','=','|',
+                 '{','}','.','!']:
+          text = str(text).replace(ch, f'\\{ch}')
+      return text
+
+  Phir SMS display mein use karo:
+  body = safe(m.get('body', ''))[:150]
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ERROR #9 — BadRequest: Photo_invalid_dimensions
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+KYA HUA:
+  Camera se li gayi photo ya to bahut choti thi, corrupted thi,
+  ya save hi nahi hui thi. Telegram photo dimensions check karta
+  hai aur agar file sahi nahi hai to reject kar deta hai.
+
+ERROR MESSAGE:
+  telegram.error.BadRequest: Photo_invalid_dimensions
+
+REASONS:
+  1. termux-camera-photo command fail ho gayi silently
+  2. Photo file 0 bytes ki hai
+  3. Photo bahut zyada compress ho gayi
+
+SAHI FIX:
+  File send karne se pehle check karo:
+
+  if os.path.exists(path) and os.path.getsize(path) > 1000:
+      # tabhi send karo
+  else:
+      bot.send_message(chat_id, "❌ Camera failed")
+
+  Aur camera permission check karo:
+  Settings → Apps → Termux:API → Permissions → Camera → Allow
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ERROR #10 — Hotspot Control Failed
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+KYA HUA:
+  Termux se hotspot on/off karne ki koshish ki lekin ColorOS ne
+  block kar diya.
+
+ERROR MESSAGE:
+  cmd: Failure calling service settings: Failed transaction (2147483646)
+
+ROOT CAUSE:
+  Android 8+ se Google ne hotspot control ko restrict kar diya.
+  Bina root ke programmatically hotspot toggle karna possible
+  nahi hai ColorOS pe.
+
+JO KAAM NAHI KARTA (bina root):
+  service call connectivity 37 i32 1
+  settings put global tether_enabled 1
+  svc wifi hotspot enable
+
+JO KAM KARTA HAI:
+  1. Root ke saath:
+     su -c "svc wifi hotspot enable"
+
+  2. Bina root — Settings directly kholna:
+     am start -a android.settings.TETHER_SETTINGS
+     (ye hotspot settings page kholega, 1 tap mein on kar sako)
+
+  3. ADB over WiFi (doosre PC se):
+     adb shell svc wifi hotspot enable
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ERROR #11 — App Launching Not Working (monkey command)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+KYA HUA:
+  Bot mein apps launch karne ke liye 'monkey' command use kiya
+  tha lekin ColorOS pe ye kaam nahi karta.
+
+GALAT COMMAND:
+  monkey -p com.whatsapp -c android.intent.category.LAUNCHER 1
+
+SAHI COMMAND (ColorOS pe kaam karta hai):
+  am start -n com.whatsapp/.HomeActivity
+
+AUTO DETECT ACTIVITY:
+  Agar activity naam nahi pata to ye command use karo:
+  cmd package resolve-activity --brief \
+    -a android.intent.action.MAIN \
+    -c android.intent.category.LAUNCHER \
+    com.whatsapp | tail -1
+
+  Output aayega jaise: com.whatsapp/.HomeActivity
+  Phir: am start -n com.whatsapp/.HomeActivity
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+QUICK REFERENCE — Error se Fix tak
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Error                              | Fix
+-----------------------------------|----------------------------------------
+No module named 'imghdr'           | Manually imghdr.py file banao
+No module named 'urllib3.contrib'  | pip install urllib3==1.26.18
+No module named 'pkg_resources'    | pip install APScheduler==3.10.4
+cannot import name 'ParseMode'     | pip uninstall telegram, reinstall ptb
+No time zone Asia/Kolkata          | pip install tzdata + pkg install tzdata
+cryptography build failed          | [all] mat use karo, plain install karo
+termux-screenshot not found        | F-Droid se Termux:API install karo
+Can't parse entities               | safe() function se text escape karo
+Photo_invalid_dimensions           | File size check karo before sending
+Hotspot toggle failed              | Root chahiye ya manually open settings
+monkey command not working         | am start -n pkg/activity use karo
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                    Made with ❤️ — VNM Bot Project
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
